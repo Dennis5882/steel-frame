@@ -69,3 +69,6 @@ export function captureShots(spec: FrameSpec, model: FrameModel, design: FrameDe
 }
 
 export const captureFile = (stamp: string, key: string) => `sf_cap_${stamp}_${key}.png`
+/** 계산서에 넣지 않는 보조 캡처(post 모드 전환·끝 화면) — 고정 이름이라 실행마다 덮어써 쌓이지 않는다.
+    Gen 은 같은 경로 CAPTURE 를 확인 창 없이 덮어쓴다 (라이브 2026-12-14) */
+export const helperCaptureFile = (key: 'mode' | 'end') => `sf_cap_${key}.png`

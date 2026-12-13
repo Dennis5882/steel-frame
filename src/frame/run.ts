@@ -8,7 +8,7 @@ import { buildFrame } from './geometry'
 import { designMembers, runFrameDesign, type FrameDesign } from './design'
 import { fetchElementForces, n, reactionSums, rows, table, type ElementForces, type Request } from './results'
 import { parseEigen, storyReview, type StoryItem, type StoryTables } from './story'
-import { CAPTURE_SIZE, captureFile, type CaptureShot } from './captures'
+import { CAPTURE_SIZE, captureFile, helperCaptureFile, type CaptureShot } from './captures'
 import { isConnectionError } from '../mapi/timeouts'
 import { SYNC_DBS } from '../domain/genSync'
 import type { FrameModel, FrameSpec } from './types'
@@ -216,7 +216,7 @@ export async function captureGen(req: Request, shots: CaptureShot[], dir: string
     try {
       if (s.resultGraphic) {
         if (mode !== 'post') {
-          expectOk(await req('POST', '/view/CAPTURE', { Argument: { EXPORT_PATH: `${dir}/${captureFile(stamp, 'post_mode')}`, ...CAPTURE_SIZE, ZOOM_LEVEL: 100, SET_MODE: 'post' } }), 'post mode')
+          expectOk(await req('POST', '/view/CAPTURE', { Argument: { EXPORT_PATH: `${dir}/${helperCaptureFile('mode')}`, ...CAPTURE_SIZE, ZOOM_LEVEL: 100, SET_MODE: 'post' } }), 'post mode')
           mode = 'post'
         }
         await req('POST', '/view/RESULTGRAPHIC', { Argument: s.resultGraphic })
@@ -229,6 +229,6 @@ export async function captureGen(req: Request, shots: CaptureShot[], dir: string
       out.push({ key: s.key, file, ok: false, error: e instanceof Error ? e.message : String(e) })
     }
   }
-  await fitView(req, `${dir}/${captureFile(stamp, 'end')}`)
+  await fitView(req, `${dir}/${helperCaptureFile('end')}`)
   return out
 }

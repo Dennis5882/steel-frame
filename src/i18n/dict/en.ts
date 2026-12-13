@@ -544,6 +544,7 @@ export const en = {
   g_help_2: 'Release notes',
   g_help_2_cmd: 'release notes',
   /* @release-notes — scripts/release.mjs 가 이 줄 아래에 새 버전 키 rn_<id>_<n> 을 넣는다 (손으로 버전·키 추가 금지) */
+  rn_v1_4_9_1: 'Detailed report: Gen helper captures (post-mode switch, final view) now reuse fixed file names, so they no longer pile up in the save folder on each run.',
   rn_v1_4_8_1: 'Chevron-brace beams (GB/T 50011 8.2.6-2): the check now also covers compression-bending stability under the beam axial force H/2, and the web width-thickness limit reduced by that force.',
   rn_v1_4_8_2: 'Report: when the unbalanced-force check governs a beam, the member detail shows the span, μ and φb (no brace support).',
   rn_v1_4_7_1: 'Chevron-brace beams are now checked for the unbalanced force after brace buckling (GB/T 50011 8.2.6-2): simply supported without the brace support, gravity 1.3(D+0.5L) plus the unbalanced point load. The result counts in the member ratio, NG status and section optimisation, and the report has a table for it.',

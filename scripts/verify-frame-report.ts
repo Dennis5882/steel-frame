@@ -299,7 +299,10 @@ for (const lang of ['ko', 'en', 'zh-CN', 'zh-TW'] as const) {
   const res = await captureGen(fake as any, shots, 'C:/temp', 'T')
   ok(res.length === shots.length && res.filter((r) => !r.ok).map((r) => r.key).join() === 'stress', 'one failed capture is recorded, the rest continue')
   ok(calls.at(-1)![0] === '/view/CAPTURE' && calls.at(-1)![1].Argument.SET_MODE === undefined && calls.at(-1)![1].Argument.ZOOM_LEVEL === 100, 'ends with ISO zoom fit')
-  ok(calls.filter(([p]) => p === '/view/CAPTURE').every(([, b]) => /^C:\/temp\/sf_cap_T_/.test(b.Argument.EXPORT_PATH)), 'captures go to the save folder')
+  { const paths = calls.filter(([p]) => p === '/view/CAPTURE').map(([, b]) => b.Argument.EXPORT_PATH as string)
+    const helper = paths.filter((x) => !/^C:\/temp\/sf_cap_T_/.test(x))
+    ok(paths.every((x) => x.startsWith('C:/temp/sf_cap_')) && res.every((r) => r.file.startsWith('sf_cap_T_')), 'captures go to the save folder; report shots carry the stamp')
+    ok(helper.length === 2 && new Set(helper).size === 2 && helper.every((x) => /^C:\/temp\/sf_cap_(mode|end)\.png$/.test(x)), `helper captures (post mode, end) use fixed names and do not pile up: ${helper.join(', ')}`) }
   let threw = false
   try { await captureGen((async () => { throw new RangeError('cancel') }) as any, shots, 'C:/temp', 'T', { fatal: (e) => e instanceof RangeError }) } catch { threw = true }
   ok(threw, 'fatal (cancel) error is rethrown')
