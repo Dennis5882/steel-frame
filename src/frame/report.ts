@@ -349,10 +349,14 @@ ${parts.join('\n')}
 
 /** 지배 부재 상세 — 고정 성질 + 지배 조합의 검토 항목 + 구조 규정 */
 function memberDetail(m: MemberDesign, spec: FrameSpec): string {
-  const st = m.st, w: ComboCheck = m.worst
+  const w: ComboCheck = m.worst
+  /* 지배가 불평형력 검토면 그 검토의 성질(단순보 지간 L, μ = 1, l1 = L)을 보인다 */
+  const ub = m.unbalanced && w === m.unbalanced.check ? m.unbalanced : null
+  const st = ub ? ub.st : m.st
+  const geom = ub ? { L: ub.L, muX: 1, muY: 1, K: undefined } : m
   const props = table([t('rp_item'), t('rp_value')], [
     [L('fr_section'), `${esc(m.section)} · ${spec.material} · f = ${f(st.st.f, 0)} MPa · fy = ${f(st.st.fy, 0)} MPa · εk = ${f(st.eps, 3)}`],
-    [L('rp_geom'), `L = ${f(m.L, 3)} m · μx / μy = ${f(m.muX, 3)} / ${f(m.muY, 3)}${m.K ? ` · K = ${m.K.x.map((v) => f(v, 2)).join(', ')} / ${m.K.y.map((v) => f(v, 2)).join(', ')}` : ''}`],
+    [L('rp_geom'), `L = ${f(geom.L, 3)} m · μx / μy = ${f(geom.muX, 3)} / ${f(geom.muY, 3)}${geom.K ? ` · K = ${geom.K.x.map((v) => f(v, 2)).join(', ')} / ${geom.K.y.map((v) => f(v, 2)).join(', ')}` : ''}`],
     [L('rp_slender'), `λx / λy = ${f(st.lambdaX, 1)} / ${f(st.lambdaY, 1)} · φx / φy = ${f(st.phiX, 3)} / ${f(st.phiY, 3)}${m.role === 'beam' ? ` · φb = ${f(st.phiB, 3)}` : ` · φb = ${f(st.phiBc, 3)}`}`],
     [L('rp_class'), `S${st.cls} · γx / γy = ${f(st.gx, 2)} / ${f(st.gy, 2)}`],
     [L('fr_combo'), `${esc(w.combo)}${w.seismic ? ` · ${L('rp_seismic_combo')}` : ''}`],

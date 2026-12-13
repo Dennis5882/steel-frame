@@ -133,6 +133,9 @@ for (const lang of ['ko', 'en', 'zh-CN', 'zh-TW'] as const) {
   { const u = design.members.filter((m) => m.unbalanced && m.story === 1).reduce((x, y) => (y.unbalanced!.check.ratio > x.unbalanced!.check.ratio ? y : x)).unbalanced!
     ok(html.includes(t('rp_unbal')) && html.includes(u.force.V.toFixed(1)) && html.includes(t('rp_unbal_note').slice(0, 20)), `${lang}: chevron unbalanced-force table (8.2.6-2)`) }
   ok(!t('fr_scope_note').includes('8.2.6'), `${lang}: scope note no longer lists 8.2.6-2 as unchecked`)
+  { const gb = design.byRole.beam!, ub = gb.unbalanced
+    ok(!!ub && gb.worst === ub.check && ub.st.phiB !== gb.st.phiB && html.includes(`φb = ${ub.st.phiB.toFixed(3)}`) && html.includes(`L = ${ub.L.toFixed(3)} m · μx / μy = 1.000 / 1.000`)
+      && !html.includes(`φb = ${gb.st.phiB.toFixed(3)}`), `${lang}: governing beam detail shows the unbalanced-force check's properties (l1 = L)`) }
   ok(doc.getElementsByTagName('figure').length === 2 + 5, `${lang}: iso, ratio and 5 drawing figures`)
   const font = resolve('public/fonts', reportFontFile(doc.documentElement.getAttribute('lang') ?? ''))
   pdfMake.addFonts({ Report: { normal: font, bold: font, italics: font, bolditalics: font } })

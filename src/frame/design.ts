@@ -101,6 +101,10 @@ function stationsOf(m: DesignMember, forces: ElementForces, load: string): Stati
   return out
 }
 
+/** 구조 규정 비: 고정 규정 + 조합별 축압비에 따른 腹板 한계(GB/T 50011 8.3.2) */
+const detailRatioOf = (st: MemberStatic, checks: ComboCheck[]) =>
+  Math.max(0, ...st.detailing.map((d) => d.ratio), ...checks.flatMap((c) => c.items.filter((i) => i.key === 'web' && i.clause.startsWith('GB/T 50011')).map((i) => i.ratio)))
+
 /** model 을 주면 人字 가새 보의 불평형력(GB/T 50011 8.2.6-2)도 검토한다 */
 export function runFrameDesign(spec: FrameSpec, members: DesignMember[], forces: ElementForces, combos: { name: string; seismic: boolean }[], model?: FrameModel): FrameDesign {
   /* Gen 이 RS 조합을 max/min 두 하중명으로 줄 수 있어, 요소력에 실제로 있는 하중명을 조합 이름 접두로 매칭 */
@@ -129,14 +133,15 @@ export function runFrameDesign(spec: FrameSpec, members: DesignMember[], forces:
       if (!worst || r.ratio > worst.ratio) worst = r
     }
     if (!worst) throw new Error(`no forces for member ${m.id} (${m.role})`)
-    const detailRatio = Math.max(0, ...st.detailing.map((d) => d.ratio), ...worst.items.filter((i) => i.key === 'web' && i.clause.startsWith('GB/T 50011')).map((i) => i.ratio))
-    results.push({ ...m, st, worst, comboWorst: worst, ratio: worst.ratio, detailRatio })
+    results.push({ ...m, st, worst, comboWorst: worst, ratio: worst.ratio, detailRatio: detailRatioOf(st, [worst]) })
   }
   if (model) for (const cb of chevronBeams(spec, model, members)) {
     const r = results.find((x) => x.id === cb.member)
     if (!r) continue
     r.unbalanced = cb
     if (cb.check.ratio > r.ratio) { r.worst = cb.check; r.ratio = cb.check.ratio }
+    /* 보 腹板 한계(8.3.2)는 축압비에 따라 줄어든다 — 불평형력 축압 H/2 의 腹板 비도 본다 */
+    r.detailRatio = detailRatioOf(r.st, [r.comboWorst, cb.check])
   }
   /* byRole 은 불평형력 반영 뒤의 ratio 로 다시 고른다 */
   const byRole = { column: null, beam: null, brace: null } as FrameDesign['byRole']

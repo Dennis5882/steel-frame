@@ -5,8 +5,8 @@
    - 기둥 8.1.1 강도, 8.2.5 이축 압축휨 안정 (βm 8.2.1, φb C.0.5), μ 附录 E.0.1 (无侧移)
    - 축압 φ 附录 D (7.2.1 단면분류, 압연 H b/h>0.8: Q355 x a·y b)
    - 내진: γRE 5.4.2 (강도 0.75, 안정 0.80), 기둥 세장비 8.3.1, 판폭두께비 8.3.2·8.4.1, 가새 ψ 8.2.6
-   人字 가새 보 불평형력(8.2.6-2)은 gb50011-chevron.ts(힘) + 이 파일의 보 검토(checkMember)로 앱이 검토한다.
-   알려진 단순화(계산서에 표기): 节点域(8.2.5) 미검토, 强柱弱梁 미검토. */
+   人字 가새 보 불평형력(8.2.6-2)은 gb50011-chevron.ts chevronBeamCheck 가 이 파일의 보 검토(beamColumn = true)로 검토한다.
+   알려진 단순화(계산서에 표기): 节点域(8.2.5) 미검토, 强柱弱梁 미검토. 골조 해석의 보 축력은 안정 검토하지 않는다(beamColumn 기본 false). */
 import { bucklingPhi, type Curve } from './gb50017-buckling'
 
 export type SteelGrade = 'Q235B' | 'Q355B'
@@ -117,6 +117,8 @@ export interface MemberInput {
   netArea: number
   /** 내진 등급 (1~4) */
   seismicGrade: 1 | 2 | 3 | 4
+  /** 보를 압축휨 부재로도 검토 (8.2.1·8.2.5 안정). 축력이 설계 하중일 때(8.2.6-2 불평형력 H/2) 켠다 */
+  beamColumn?: boolean
 }
 
 export interface CheckItem { key: string; clause: string; demand: number; capacity: number; ratio: number
@@ -193,6 +195,15 @@ export function checkMember(m: MemberInput, ms: MemberStatic, combo: string, sei
     const g = m.seismicGrade, nb = Nc / (s.A * f)
     const webLim = ([[72, 120, 60], [72, 100, 65], [80, 110, 70], [85, 120, 75]][g - 1])
     add('web', 'GB/T 50011 8.3.2', webRatio(s), Math.min(webLim[0] - webLim[1] * nb, webLim[2]) * ms.eps)
+    /* 압축휨 보 (beamColumn): 8.2.5 이축 압축휨 안정, 기둥과 같은 식.
+       βmx = βty = 1 (8.2.1 无侧移·跨中 횡하중, βmqx = 1 − 0.18~0.36 N/Ncr ≤ 1 의 상한), 면외 φb = 보의 φb (C.0.1, l1·하중 형태 βb), βtx = 1 */
+    if (m.beamColumn && Nc > 0) {
+      const NEx = Math.PI ** 2 * E * s.A / (1.1 * ms.lambdaX ** 2), NEy = Math.PI ** 2 * E * s.A / (1.1 * ms.lambdaY ** 2)
+      const r1 = Nc / (ms.phiX * s.A * f) + Mx / (gx * s.Wx * (1 - 0.8 * Nc / NEx) * f) + My / (s.Wy * f)
+      const r2 = Nc / (ms.phiY * s.A * f) + Mx / (ms.phiB * s.Wx * f) + My / (gy * s.Wy * (1 - 0.8 * Nc / NEy) * f)
+      add('stabilityX', 'GB 50017 8.2.5-1', r1 * reB, 1)
+      add('stabilityY', 'GB 50017 8.2.5-2', r2 * reB, 1)
+    }
   } else {
     /* 8.2.5 이축 압축휨 안정 (압축 시). βm·βt 는 단모멘트 비 (8.2.1) */
     const I = stations[0], J = stations[stations.length - 1]

@@ -1,6 +1,6 @@
 /* 단면 최적화 (순수) — 종류별(기둥·보·가새) 한 단면 체계에서, 현재 부재력으로 각 종류의 가장 가벼운 GB-YB05 압연 H 를 고른다.
    조건: 모든 부재 강도·안정 비 ≤ OPT_TARGET, 구조 규정(세장비·판폭두께비) ≤ 1. 계산길이 μ 는 후보 단면으로 다시 계산
-   (보 → 기둥 K 반영 순서: 보 → 기둥 → 가새). 부재력 재분배·층간변위는 Gen 재해석으로 확인한다(actions/frame.ts optimizeFrame).
+   (제안 순서 PROPOSE_ORDER: 가새 → 보 → 기둥 — 보 불평형력이 가새 단면에, 기둥 K 가 보 단면에 따름). 부재력 재분배·층간변위는 Gen 재해석으로 확인한다(actions/frame.ts optimizeFrame).
    후보 계열: 기둥·가새 HW·HM(양축 강성), 보 HN·HM·HW. */
 import { hSection, designMembers, memberFails, runFrameDesign, type FrameDesign } from './design'
 import { buildFrame, elementLength } from './geometry'

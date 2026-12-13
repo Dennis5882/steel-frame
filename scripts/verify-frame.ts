@@ -219,6 +219,22 @@ near(fx.eigen.periods[0], 1.044, 0.005, 'T1 vs tutorial 1.044 s')
   const sigma = (c.force.H / 2 * 1e3 / (spec.design.netAreaRatio * bm.A) + M * 1e6 / (c.st.gx * bm.Wx)) * 0.75
   near(c.check.items.find((i) => i.key === 'strength')!.ratio, sigma / 305, sigma / 305 * 0.005, `beam strength 6.1.1 under 1.3(D+0.5L) + V at mid-span (M ${M.toFixed(1)} kN·m, f 305)`)
   ok(c.st.lambdaY === 0 || Math.abs(c.st.lambdaY - L * 1000 / bm.iy) < 1e-6, 'no brace support: l1 = full span')
+  /* 축력 H/2 압축휨 안정 (GB 50017 8.2.5, 기둥과 같은 식, βmx = βtx = 1 상한): 강축 φ 곡선 a(압연 H b/h ≤ 0.8), 약축 b, λ = L/i */
+  { const Nc = c.force.H / 2 * 1e3, fb = c.st.st.f, E = 206000
+    const phiOf = (lam: number, a2: number, a3: number) => { const n = lam / Math.PI * Math.sqrt(c.st.st.fy / E), x = a2 + a3 * n + n * n; return (x - Math.sqrt(x * x - 4 * n * n)) / (2 * n * n) }
+    ok(bm.rolled && Math.max(bm.tw, bm.tf) < 40 && (bm.bf / bm.d <= 0.8 || spec.material === 'Q355B'), 'beam: rolled H, t < 40, curve a about x / b about y')
+    const lx = L * 1000 / bm.ix, ly = L * 1000 / bm.iy, px = phiOf(lx, 0.986, 0.152), py = phiOf(ly, 0.965, 0.3)
+    const NEx = Math.PI ** 2 * E * bm.A / (1.1 * lx * lx)
+    const r1 = (Nc / (px * bm.A * fb) + M * 1e6 / (c.st.gx * bm.Wx * (1 - 0.8 * Nc / NEx) * fb)) * 0.8
+    const r2 = (Nc / (py * bm.A * fb) + M * 1e6 / (c.st.phiB * bm.Wx * fb)) * 0.8
+    near(c.check.items.find((i) => i.key === 'stabilityX')!.ratio, r1, r1 * 0.005, `beam in-plane stability 8.2.5-1 under H/2 (φx ${px.toFixed(3)})`)
+    near(c.check.items.find((i) => i.key === 'stabilityY')!.ratio, r2, r2 * 0.005, `beam out-of-plane stability 8.2.5-2 under H/2 (φy ${py.toFixed(3)}, φb ${c.st.phiB.toFixed(3)})`)
+    /* 腹板 한계 GB/T 50011 8.3.2 (表8.3.2 梁 腹板: 72−120·Nb/(Af) 등, ≤ 60·65·70·75 εk) — 축압 H/2 로 줄어든 한계 */
+    const g = spec.design.seismicGrade, lim = [[72, 120, 60], [72, 100, 65], [80, 110, 70], [85, 120, 75]][g - 1], nb = Nc / (bm.A * fb)
+    const webCap = Math.min(lim[0] - lim[1] * nb, lim[2]) * Math.sqrt(235 / c.st.st.fy)
+    near(c.check.items.find((i) => i.key === 'web')!.capacity, webCap, 1e-9, `beam web limit 8.3.2 under H/2 (Nb/Af ${nb.toFixed(3)})`)
+    const dm0 = design.members.find((m) => m.id === c.member)!
+    ok(dm0.detailRatio >= webRatio(bm) / webCap - 1e-12, `detailing ratio includes the chevron web check (${dm0.detailRatio.toFixed(3)})`) }
   /* 판정 반영: 불평형력 비가 크면 부재 비·지배 검토가 그것 */
   const dm = design.members.find((m) => m.id === c.member)!
   ok(dm.unbalanced && dm.ratio === Math.max(dm.comboWorst.ratio, c.check.ratio) && (c.check.ratio <= dm.comboWorst.ratio || dm.worst.combo === '1.3(D+0.5L)+Pub'), 'member ratio includes the unbalanced-force check')
