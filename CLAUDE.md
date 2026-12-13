@@ -10,7 +10,8 @@
 
 ## 구조 (v1.1.0~)
 - 화면은 골조 전용: `src/components/frame/*`(작업 흐름·8단계 모델링·3D·결과), 상태 `src/frame/state.ts`, 작업 `src/actions/frame.ts`. App 셸·헤더·연결·JobBar·로그는 공장 앱 것을 그대로 쓴다.
-- 엔진 `src/frame/*`(형상·하중·Gen 페이로드·결과 회수·층 검토·부재 검토), 규준 식 `src/codes/cnFrameSteel.ts`. 평면 형상은 뺀 패널 번호(`spec.removed`)로 저장하고 편집 규칙은 `src/frame/plan.ts`.
+- 엔진 `src/frame/*`(형상·하중·Gen 페이로드·결과 회수·층 검토·부재 검토), 규준 식 `src/codes/cnFrameSteel.ts`.
+- **규준 식은 코드 KB 저장소에서만 작성·수정한다**(사용자 결정 2026-12-13): 원본 `E:/MIDAS PROGRAM/COde/CN/lib/*.ts`(규칙은 그 폴더 `README.md`) → `npm run sync-codes`로 `src/codes/lib/cn/`에 복사(Vercel은 프로젝트 폴더만 올리므로 사본을 커밋). 사본은 고치지 않는다. `verify` 첫 단계가 사본과 원본이 같은지 본다. `src/codes/cnFrameSteel.ts`·`cnLateral.ts`·`cnSteel.ts`의 φ는 사본을 다시 내보내는 연결만 한다. 새 조항 검토(불평형력·强柱弱梁·节点域·0.25V 등)도 원본에 쓰고 가져다 쓴다. `frame/loads.ts`·`story.ts` 안의 GB 식은 아직 옮기지 않았다. 평면 형상은 뺀 패널 번호(`spec.removed`)로 저장하고 편집 규칙은 `src/frame/plan.ts`.
 - Gen 단계(전송 `sendFrame`·해석 `analyze(req, P, save)`·회수)는 `src/frame/run.ts` 하나를 화면(`actions/frame.ts`)과 라이브 스크립트(`live-frame`·`live-sync`·`live-cad`·`live-detail`)가 같이 쓴다. 단계 순서는 `actions/frame.ts`가 아니라 `run.ts`에서 바꾼다.
 - 산출물: 계산서 HTML `src/frame/report.ts` → 공장 변환기 `report/pdf.ts`·`report/docx.ts`(그 변환기가 읽는 태그만 사용), 도면 `src/frame/drawings.ts`(공장 `drawing/dxf.ts`로 DXF·SVG 동시). 단면 최적화 `src/frame/optimize.ts`(순수) + `actions/frame.ts optimizeFrame`(Gen 재생성 반복). 회귀 `scripts/verify-frame-report.ts`.
 - 상세 계산서(Gen NX 캡처): 캡처 목록 `src/frame/captures.ts`, 실행 `run.ts captureGen`, 폴더 읽기 `src/lib/genFolder.ts`, 라이브 `scripts/live-detail.ts`·탐색 `scripts/live-capture.ts`. 캡처 PNG 는 Gen 이 저장 폴더에 쓰고 앱은 사용자가 허용한 폴더에서 읽는다(`gen-api-cautions.md` 8). 공용 변환기 `report/docx.ts`·`pdf.ts` 에 `<img>` data URL 그림 지원을 추가했다(공장 계산서는 SVG 만 써서 영향 없음).

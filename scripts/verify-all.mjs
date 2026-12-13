@@ -38,6 +38,12 @@ const SUITES = [
 ]
 const t0 = Date.now()
 let failed = 0
+/* 규준 식 사본(src/codes/lib/cn)이 원본(E:/MIDAS PROGRAM/COde/CN/lib)과 같은지 — 원본이 없는 PC 에서는 건너뜀 */
+{
+  const r = spawnSync(process.execPath, ['scripts/sync-codes.mjs', '--check'], { encoding: 'utf8' })
+  if (r.status !== 0) failed++
+  console.log(`${r.status === 0 ? 'PASS' : 'FAIL'}  ${'Code lib copy'.padEnd(22)}        ${(r.status === 0 ? r.stdout : r.stderr || r.stdout).trim().slice(0, 110)}`)
+}
 for (const [name, file, ...args] of SUITES) {
   const t = Date.now()
   const r = spawnSync(process.execPath, ['--stack-size=500', '--import', 'tsx', `scripts/${file}`, ...args], { encoding: 'utf8' })

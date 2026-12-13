@@ -11,7 +11,8 @@
     "typecheck": "tsc -b",
     "preview": "vite preview",
     "dev:api": "vercel dev --listen 3000",
-    "verify": "node scripts/verify-all.mjs"
+    "verify": "node scripts/verify-all.mjs",
+    "sync-codes": "node scripts/sync-codes.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

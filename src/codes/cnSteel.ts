@@ -9,14 +9,9 @@ import { coldPhi } from './cnColdTable'
 import type { Capacity, MemberForces, MemberLengths } from './twSteel'
 import type { SectionProps } from '../domain/sections'
 
-export type Curve = 'a' | 'b' | 'c' | 'd'
-export function bucklingPhi(lambda: number, fy: number, E = 206000, curve: Curve = 'b'): number {
-  const n = lambda / Math.PI * Math.sqrt(fy / E)
-  const values = curve === 'a' ? [.41, .986, .152] : curve === 'b' ? [.65, .965, .3] : curve === 'c' ? [.73, n <= 1.05 ? .906 : 1.216, n <= 1.05 ? .595 : .302] : [1.35, n <= 1.05 ? .868 : 1.375, n <= 1.05 ? .915 : .432]
-  if (n <= .215) return 1 - values[0] * n * n
-  const x = values[1] + values[2] * n + n * n
-  return Math.min(1, 2 / (x + Math.sqrt(Math.max(0, x * x - 4 * n * n))))
-}
+/* 축압 φ (附录 D) — 원본 E:/MIDAS PROGRAM/COde/CN/lib/gb50017-buckling.ts (npm run sync-codes) */
+import { bucklingPhi, type Curve } from './lib/cn/gb50017-buckling'
+export { bucklingPhi, type Curve }
 
 export interface CnCapacity extends Capacity {
   px: number; py: number; nex: number; ney: number
