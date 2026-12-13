@@ -79,7 +79,7 @@ try {
   evidence.review = review
 
   const members = designMembers(spec, model, colStrongAxis)
-  const design = runFrameDesign(spec, members, forces, P.combos.map((c) => ({ name: c.name, seismic: c.seismic })))
+  const design = runFrameDesign(spec, members, forces, P.combos.map((c) => ({ name: c.name, seismic: c.seismic })), model)
   for (const role of ['beam', 'column', 'brace'] as const) {
     const m = design.byRole[role]!
     log(`${role}: max ratio ${m.ratio.toFixed(3)} (member ${m.id}, elems ${m.elements.join('+')}, story ${m.story}, ${m.worst.combo}, ${m.worst.governing}) μx ${m.muX.toFixed(3)} μy ${m.muY.toFixed(3)} detail ${m.detailRatio.toFixed(3)} class S${m.st.cls}`)

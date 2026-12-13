@@ -109,6 +109,8 @@ RC 앱에서는 **격자·층고·층 데이터 생성 로직과 층 검토 지�
 | v1.3.9 | `domain/genSync.ts` | `compareGen()` 추가 (화면·`live-sync` 공용) | 필요 없음 (추가만) |
 | v1.4.3 | i18n `gen_changed`·`job_cancelled_model`·`model_empty` | 공장 버튼 이름([공장 생성])을 [Gen NX에 모델 생성]·"왼쪽에서 시작"으로 바꿈 | **반영 금지**: 공장 앱 버튼은 [공장 생성]이다. 이 저장소에 남은 공장 화면 코드(회귀용, 화면 미사용)는 문구가 골조 기준이 된다 |
 | v1.4.4 | `actions/job.ts` | 취소 문구 판정을 `setModelComplete()` 고리로 뺌 (기본값은 공장 규칙 `!!S.built`) | 필요 없음 (동작 같음). 두 사본을 맞출 때 같이 옮긴다 |
+| v1.4.7 | `codes/cnSteel.ts`·`cnLateral.ts`·`cnFrameSteel.ts` | 식 원본을 코드 KB `E:/MIDAS PROGRAM/COde/CN/lib`로 옮기고 이 저장소는 사본(`src/codes/lib/cn`, `npm run sync-codes`)을 다시 내보냄. 식 내용은 같음 | 필요 없음 (동작 같음). 공장 앱도 같은 라이브러리를 쓸지는 별도 결정 |
+| v1.4.7 | `frame/run.ts captureGen` (골조 전용) | Gen NX 2027: 결과 그림 앞에 `SET_MODE:'post'` 캡처로 후처리 모드 전환 (`gen-api-cautions.md` 8) | **반영 권장 (확인 필요)**: 공장 앱 `actions/analysis.ts showReactionsInGen`도 `RESULTGRAPHIC`만 보낸다. 실패를 삼키므로 2027 에서 pre 모드면 Gen 반력 표시만 안 된다. 해석 직후 Gen 이 post 모드인지는 미확인 |
 
 이 앱에서 확인한 Gen 동작 중 공장 앱 해당 여부:
 

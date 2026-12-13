@@ -8,6 +8,7 @@ import { genSectionRecord, sectionProps } from '../domain/sections'
 import { elementLength } from './geometry'
 import type { ElementForces } from './results'
 import type { FrameElement, FrameModel, FrameRole, FrameSpec } from './types'
+import { chevronBeams, type ChevronBeam } from './chevron'
 
 export function hSection(name: string): HSection {
   const p = sectionProps(name, 'CN')
@@ -68,11 +69,15 @@ export function designMembers(spec: FrameSpec, model: FrameModel, colStrongAxis:
 
 export interface MemberDesign extends DesignMember {
   st: MemberStatic
-  /** 하중조합 중 최대 */
+  /** 지배 검토 (하중조합 최대, 人字 가새 보는 불평형력이 더 크면 그것) */
   worst: ComboCheck
+  /** 하중조합 중 최대 — Gen 예제 대조용 (불평형력 제외) */
+  comboWorst: ComboCheck
   ratio: number
   /** 구조 규정 (세장비·판폭두께비) 최대 비 */
   detailRatio: number
+  /** 人字 가새 보: GB/T 50011 8.2.6-2 불평형력 검토 (비가 조합 최대보다 크면 worst·ratio 가 이것) */
+  unbalanced?: ChevronBeam
 }
 
 /** 한계 초과 (강도·안정 또는 구조 규정) — 화면·최적화·계산서·스크립트 공통 판정 */
@@ -96,7 +101,8 @@ function stationsOf(m: DesignMember, forces: ElementForces, load: string): Stati
   return out
 }
 
-export function runFrameDesign(spec: FrameSpec, members: DesignMember[], forces: ElementForces, combos: { name: string; seismic: boolean }[]): FrameDesign {
+/** model 을 주면 人字 가새 보의 불평형력(GB/T 50011 8.2.6-2)도 검토한다 */
+export function runFrameDesign(spec: FrameSpec, members: DesignMember[], forces: ElementForces, combos: { name: string; seismic: boolean }[], model?: FrameModel): FrameDesign {
   /* Gen 이 RS 조합을 max/min 두 하중명으로 줄 수 있어, 요소력에 실제로 있는 하중명을 조합 이름 접두로 매칭 */
   const loadsSeen = new Set<string>()
   for (const m of forces.values()) for (const k of m.keys()) loadsSeen.add(k)
@@ -124,8 +130,15 @@ export function runFrameDesign(spec: FrameSpec, members: DesignMember[], forces:
     }
     if (!worst) throw new Error(`no forces for member ${m.id} (${m.role})`)
     const detailRatio = Math.max(0, ...st.detailing.map((d) => d.ratio), ...worst.items.filter((i) => i.key === 'web' && i.clause.startsWith('GB/T 50011')).map((i) => i.ratio))
-    results.push({ ...m, st, worst, ratio: worst.ratio, detailRatio })
+    results.push({ ...m, st, worst, comboWorst: worst, ratio: worst.ratio, detailRatio })
   }
+  if (model) for (const cb of chevronBeams(spec, model, members)) {
+    const r = results.find((x) => x.id === cb.member)
+    if (!r) continue
+    r.unbalanced = cb
+    if (cb.check.ratio > r.ratio) { r.worst = cb.check; r.ratio = cb.check.ratio }
+  }
+  /* byRole 은 불평형력 반영 뒤의 ratio 로 다시 고른다 */
   const byRole = { column: null, beam: null, brace: null } as FrameDesign['byRole']
   for (const r of results) if (!byRole[r.role] || r.ratio > byRole[r.role]!.ratio) byRole[r.role] = r
   return { members: results, byRole, combos }

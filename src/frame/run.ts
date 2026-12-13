@@ -198,7 +198,7 @@ export async function runRound(req: Request, spec: FrameSpec, o: { save(): Promi
   const forces = await collectForces(req, model, P)
   o.stage?.('st_check', 0)
   const review = storyReview(spec, model, analysis.story, analysis.colStrongAxis)
-  const design = runFrameDesign(spec, designMembers(spec, model, analysis.colStrongAxis), forces, P.combos.map((c) => ({ name: c.name, seismic: c.seismic })))
+  const design = runFrameDesign(spec, designMembers(spec, model, analysis.colStrongAxis), forces, P.combos.map((c) => ({ name: c.name, seismic: c.seismic })), model)
   return { spec, model, P, counts, analysis, forces, review, design }
 }
 
@@ -207,12 +207,22 @@ export async function runRound(req: Request, spec: FrameSpec, o: { save(): Promi
 export async function captureGen(req: Request, shots: CaptureShot[], dir: string, stamp: string,
   o: { fatal?(e: unknown): boolean; onShot?(i: number, n: number, key: string): void } = {}): Promise<{ key: string; file: string; ok: boolean; error?: string }[]> {
   const out: { key: string; file: string; ok: boolean; error?: string }[] = []
+  /* Gen NX 2027: pre 모드에서 RESULTGRAPHIC 은 'Post Mode is not available'(400). 모드는 CAPTURE 의 SET_MODE 로만 바뀌므로
+     결과 그림 앞에서 post 가 아니면 모드 전환용 한 장을 먼저 찍는다 (라이브 2026-12-13, gen-api-cautions.md 8) */
+  let mode = ''
   for (const [i, s] of shots.entries()) {
     o.onShot?.(i, shots.length, s.key)
     const file = captureFile(stamp, s.key)
     try {
-      if (s.resultGraphic) await req('POST', '/view/RESULTGRAPHIC', { Argument: s.resultGraphic })
+      if (s.resultGraphic) {
+        if (mode !== 'post') {
+          expectOk(await req('POST', '/view/CAPTURE', { Argument: { EXPORT_PATH: `${dir}/${captureFile(stamp, 'post_mode')}`, ...CAPTURE_SIZE, ZOOM_LEVEL: 100, SET_MODE: 'post' } }), 'post mode')
+          mode = 'post'
+        }
+        await req('POST', '/view/RESULTGRAPHIC', { Argument: s.resultGraphic })
+      }
       expectOk(await req('POST', '/view/CAPTURE', { Argument: { EXPORT_PATH: `${dir}/${file}`, ...CAPTURE_SIZE, ZOOM_LEVEL: 100, ...s.capture, ...(s.resultGraphic ? { RESULT_GRAPHIC: s.resultGraphic } : {}) } }), `capture ${s.key}`)
+      if (typeof s.capture.SET_MODE === 'string') mode = s.capture.SET_MODE
       out.push({ key: s.key, file, ok: true })
     } catch (e) {
       if (o.fatal?.(e)) throw e

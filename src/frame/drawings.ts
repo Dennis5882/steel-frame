@@ -179,7 +179,7 @@ function drawFrame({ spec, model, title, date, version, colStrongAxis = 'X' }: F
       `3. Floor: dead ${L.floorDead} / live ${L.floorLive} kN/m2. Roof: dead ${L.roofDead} / live ${L.roofLive} kN/m2${L.roofSnow > 0 ? `, snow s0 ${L.roofSnow} kN/m2` : ''}. Edge beams ${L.edgeFloor} / ${L.edgeRoof} kN/m.`,
       `4. Wind w0 ${spec.wind.w0} kN/m2, terrain ${spec.wind.terrain}. Seismic intensity ${s.intensity.split('_')[0]} (${SFI[s.intensity]}), group ${s.group}, site ${s.site}, steel seismic grade ${spec.design.seismicGrade}.`,
       '5. Column bases fixed. Beam-column joints rigid in the analysis model. Braces: inverted-V, ends as modelled.',
-      '6. Connections, base plates, panel zones and brace unbalanced force (GB/T 50011 8.2.6) are not designed here.',
+      '6. Connections, base plates and panel zones are not designed here. Chevron-brace beams checked for the unbalanced force (GB/T 50011 8.2.6-2).',
       '7. Preliminary drawing generated from the analysis model. Not for construction.',
     ]
     notes.forEach((t, i) => d.text('TEXT', ox, bottom - 1600 - i * TXT * 2.2, i ? TXT : TXT * 1.3, t))

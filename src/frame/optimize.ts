@@ -13,6 +13,8 @@ export const OPT_TARGET = 0.95
 export const OPT_MAX_ITER = 5
 export type FrameSections = FrameSpec['sections']
 export const OPT_ORDER: FrameRole[] = ['beam', 'column', 'brace']
+/** 제안 순서: 가새(μ = 1, 다른 부재와 무관) → 보(人字 가새 보 불평형력이 가새 단면에 따름, GB/T 50011 8.2.6-2) → 기둥(μ 가 보 강성에 따름) */
+export const PROPOSE_ORDER: FrameRole[] = ['brace', 'beam', 'column']
 
 export interface FrameOptIter { it: number; sections: FrameSections; weight: number; maxRatio: number; ng: number; driftOk: boolean }
 export interface FrameOptRow { role: FrameRole; before: string; after: string; ratio: number | null; tBefore: number; tAfter: number }
@@ -48,7 +50,7 @@ export function proposeSections(spec: FrameSpec, forces: ElementForces, combos: 
   const base = buildFrame(spec)
   const sections = { ...spec.sections }
   const ratio = { column: null, beam: null, brace: null } as Proposal['ratio'], fits = { column: true, beam: true, brace: true }
-  for (const role of OPT_ORDER) {
+  for (const role of PROPOSE_ORDER) {
     if (!base.elements.some((e) => e.role === role)) continue
     let best: { name: string; score: number; ratio: number } | null = null
     let found = false
@@ -56,7 +58,7 @@ export function proposeSections(spec: FrameSpec, forces: ElementForces, combos: 
       if (hSection(name).A < (minArea[role] ?? 0)) continue
       const trial: FrameSpec = { ...spec, sections: { ...sections, [role]: name } }
       const members = designMembers(trial, withSections(base, trial.sections), colStrongAxis).filter((m) => m.role === role)
-      const d = runFrameDesign(trial, members, forces, combos)
+      const d = runFrameDesign(trial, members, forces, combos, withSections(base, trial.sections))
       const r = Math.max(...d.members.map((m) => m.ratio)), det = Math.max(...d.members.map((m) => m.detailRatio))
       const score = Math.max(r / OPT_TARGET, det)
       if (score <= 1) { sections[role] = name; ratio[role] = r; found = true; break }

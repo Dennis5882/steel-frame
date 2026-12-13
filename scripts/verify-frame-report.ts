@@ -19,7 +19,7 @@ import { reportDocxDocument } from '../src/report/docx'
 import { TUTORIAL_SPEC } from '../src/frame/tutorial'
 import { buildFrame, elementLength } from '../src/frame/geometry'
 import { framePayloads } from '../src/frame/gen'
-import { designMembers, hSection, runFrameDesign } from '../src/frame/design'
+import { designMembers, hSection, memberFails, runFrameDesign } from '../src/frame/design'
 import { overturning, storyReview } from '../src/frame/story'
 import { frameCombos } from '../src/frame/loads'
 import { captureShots, comboName } from '../src/frame/captures'
@@ -55,7 +55,7 @@ const forces: ElementForces = new Map(fx.forces.map(([id, loads]: [number, [stri
 const combos = frameCombos().map((c) => ({ name: c.name, seismic: c.seismic }))
 const analysis: FrameAnalysis = { equilibrium: fx.equilibrium, story: { ...fx.story, eigen: fx.eigen }, colStrongAxis: fx.colStrongAxis, missing: {} }
 const review = storyReview(spec, model, analysis.story, analysis.colStrongAxis)
-const design = runFrameDesign(spec, designMembers(spec, model, analysis.colStrongAxis), forces, combos)
+const design = runFrameDesign(spec, designMembers(spec, model, analysis.colStrongAxis), forces, combos, model)
 
 /* 3) 전도모멘트 — 앱 ΣV·h 독립 계산 + Gen 표 파싱 */
 {
@@ -130,6 +130,9 @@ for (const lang of ['ko', 'en', 'zh-CN', 'zh-TW'] as const) {
   ok(html.includes('GB 50017-2017') && html.includes('GB 55001-2021') && html.includes('sLCB34'), `${lang}: codes and all 34 combinations`)
   ok(html.includes(t('rp_otm')) && html.includes(t('rp_gov_member', t('fr_role_brace'), design.byRole.brace!.id)), `${lang}: overturning moment and governing brace detail`)
   ok(html.includes(design.byRole.beam!.ratio.toFixed(3)), `${lang}: beam max ratio printed`)
+  { const u = design.members.filter((m) => m.unbalanced && m.story === 1).reduce((x, y) => (y.unbalanced!.check.ratio > x.unbalanced!.check.ratio ? y : x)).unbalanced!
+    ok(html.includes(t('rp_unbal')) && html.includes(u.force.V.toFixed(1)) && html.includes(t('rp_unbal_note').slice(0, 20)), `${lang}: chevron unbalanced-force table (8.2.6-2)`) }
+  ok(!t('fr_scope_note').includes('8.2.6'), `${lang}: scope note no longer lists 8.2.6-2 as unchecked`)
   ok(doc.getElementsByTagName('figure').length === 2 + 5, `${lang}: iso, ratio and 5 drawing figures`)
   const font = resolve('public/fonts', reportFontFile(doc.documentElement.getAttribute('lang') ?? ''))
   pdfMake.addFonts({ Report: { normal: font, bold: font, italics: font, bolditalics: font } })
@@ -171,8 +174,12 @@ for (const lang of ['ko', 'en', 'zh-CN', 'zh-TW'] as const) {
   const prop = proposeSections(spec, forces, combos, analysis.colStrongAxis)
   const ms = Date.now() - t0
   const trial = { ...spec, sections: prop.sections }, tm = buildFrame(trial)
-  const d = runFrameDesign(trial, designMembers(trial, tm, analysis.colStrongAxis), forces, combos)
-  for (const r of ['beam', 'column', 'brace'] as const) {
+  const d = runFrameDesign(trial, designMembers(trial, tm, analysis.colStrongAxis), forces, combos, tm)
+  /* 보: 예제의 人字 가새 보는 GB/T 50011 8.2.6-2 불평형력을 어떤 후보로도 못 견딤 — 가새가 8.4.1 세장비로 커지면(A·fy ↑) V 도 커진다.
+     최적화는 통과 단면 없음(fits false)을 알리고, 지배 검토는 불평형력 조합 */
+  ok(!prop.fits.beam && d.members.filter((m) => m.role === 'beam' && m.unbalanced).every((m) => m.worst.combo === '1.3(D+0.5L)+Pub' && m.ratio > 1),
+    `beam: no candidate resists the chevron unbalanced force (best ${prop.sections.beam}, ratio ${prop.ratio.beam?.toFixed(2)})`)
+  for (const r of ['column', 'brace'] as const) {
     const list = d.members.filter((m) => m.role === r)
     ok(prop.fits[r] && list.every((m) => m.ratio <= OPT_TARGET + 1e-12 && m.detailRatio <= 1 + 1e-12), `${r}: proposed ${prop.sections[r]} passes (ratio ≤ ${OPT_TARGET}, detailing ≤ 1)`)
     /* 최경량: 후보 목록에서 바로 앞(더 가벼운) 단면은 통과하지 못함 */
@@ -180,7 +187,7 @@ for (const lang of ['ko', 'en', 'zh-CN', 'zh-TW'] as const) {
     ok(i >= 0, `${r}: proposal is a candidate`)
     for (const lighter of cands.slice(0, i)) {
       const s2 = { ...trial, sections: { ...trial.sections, [r]: lighter } }, m2 = buildFrame(s2)
-      const d2 = runFrameDesign(s2, designMembers(s2, m2, analysis.colStrongAxis).filter((m) => m.role === r), forces, combos)
+      const d2 = runFrameDesign(s2, designMembers(s2, m2, analysis.colStrongAxis).filter((m) => m.role === r), forces, combos, m2)
       const pass = d2.members.every((m) => m.ratio <= OPT_TARGET && m.detailRatio <= 1)
       assert.ok(!pass, `${r}: lighter ${lighter} should not pass`)
     }
@@ -223,7 +230,7 @@ for (const lang of ['ko', 'en', 'zh-CN', 'zh-TW'] as const) {
 /* 6) optIter — NG = memberFails, 층간변위 NG 반영 */
 {
   const x = optIter(0, spec, model, review, design)
-  ok(x.ng === design.members.filter((m) => m.ratio > 1 || m.detailRatio > 1).length && x.ng === 48 && x.driftOk, 'optIter: 48 brace NG, drift OK (tutorial)')
+  ok(x.ng === design.members.filter((m) => m.ratio > 1 || m.detailRatio > 1).length && x.ng === 48 + 18 && design.members.filter((m) => m.role === 'beam' && memberFails(m)).every((m) => m.unbalanced) && x.driftOk, 'optIter: 48 brace + 18 chevron-beam (8.2.6-2) NG, drift OK (tutorial)')
   near(x.weight, frameWeight(model), 1e-12, 'optIter weight')
 }
 
@@ -279,7 +286,7 @@ for (const lang of ['ko', 'en', 'zh-CN', 'zh-TW'] as const) {
   ok(shots.map((x) => x.key).join(',') === 'model_iso,model_solid,plan,elev_XC,elev_XE,elev_Y5,reaction,displacement,moment,axial,stress', `capture list ${shots.map((x) => x.key).join(',')}`)
   const elev = shots.find((x) => x.key === 'elev_XC')!.capture.ACTIVE as { E_LIST: number[] }
   ok(elev.E_LIST.every((id) => { const e = model.elements.find((x) => x.id === id)!; const ns = [e.n1, e.n2].map((n) => model.nodes.find((x) => x.id === n)!); return ns.every((n) => Math.abs(n.y - 8) < 1e-9) }), 'grid C elevation activates only elements on y = 8')
-  ok(comboName('sLCB30(max)') === 'sLCB30' && (shots.find((x) => x.key === 'moment')!.resultGraphic!.LOAD_CASE_COMB as any).NAME === comboName(design.byRole.beam!.worst.combo), 'moment diagram uses the governing beam combination')
+  ok(comboName('sLCB30(max)') === 'sLCB30' && (shots.find((x) => x.key === 'moment')!.resultGraphic!.LOAD_CASE_COMB as any).NAME === comboName(design.members.filter((m) => m.role === 'beam').reduce((a, b) => (b.comboWorst.ratio > a.comboWorst.ratio ? b : a)).comboWorst.combo), 'moment diagram uses the governing beam combination')
   const calls: [string, any][] = []
   const fake = async (_m: string, path: string, body?: any) => {
     calls.push([path, body])

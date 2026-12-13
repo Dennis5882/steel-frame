@@ -53,8 +53,10 @@ export function captureShots(spec: FrameSpec, model: FrameModel, design: FrameDe
     { key: 'displacement', section: 'analysis', caption: ['rp_gen_disp', 'DL'], capture: post,
       resultGraphic: { CURRENT_MODE: 'displacementcontour', LOAD_CASE_COMB: st('DL'), COMPONENTS: { COMP: 'DXYZ' }, TYPE_OF_DISPLAY: { ...LEGEND, VALUES: { OPT_CHECK: true, DECIMAL_PT: 4, MINMAX_ONLY: { OPT_CHECK: true } } } } },
   )
-  const beamCombo = comboName(design?.byRole.beam?.worst.combo ?? 'sLCB1')
-  const axialCombo = comboName((design?.byRole.brace ?? design?.byRole.column)?.worst.combo ?? beamCombo)
+  /* Gen 에 있는 하중조합만 — 불평형력 검토(1.3(D+0.5L)+Pub)는 앱 자체 하중이라 조합 최대(comboWorst)를 쓴다 */
+  const comboOf = (role: 'beam' | 'brace' | 'column') => design?.members.filter((m) => m.role === role).reduce<typeof design.members[number] | null>((a, b) => (!a || b.comboWorst.ratio > a.comboWorst.ratio ? b : a), null)?.comboWorst.combo
+  const beamCombo = comboName(comboOf('beam') ?? 'sLCB1')
+  const axialCombo = comboName(comboOf('brace') ?? comboOf('column') ?? beamCombo)
   shots.push(
     { key: 'moment', section: 'analysis', caption: ['rp_gen_moment', beamCombo], capture: post,
       resultGraphic: { CURRENT_MODE: 'beamdiagrams', LOAD_CASE_COMB: cb(beamCombo), COMPONENTS: { COMP: 'My' }, TYPE_OF_DISPLAY: { ...LEGEND, VALUES: { OPT_CHECK: true, DECIMAL_PT: 1, MINMAX_ONLY: { OPT_CHECK: true } } } } },

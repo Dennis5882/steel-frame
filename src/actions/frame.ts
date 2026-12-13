@@ -75,7 +75,7 @@ async function designCore(): Promise<void> {
   stage('st_check')
   F.forces = forces
   F.review = storyReview(b.spec, b.model, A.story, A.colStrongAxis)
-  F.design = runFrameDesign(b.spec, designMembers(b.spec, b.model, A.colStrongAxis), forces, b.P.combos.map((c) => ({ name: c.name, seismic: c.seismic })))
+  F.design = runFrameDesign(b.spec, designMembers(b.spec, b.model, A.colStrongAxis), forces, b.P.combos.map((c) => ({ name: c.name, seismic: c.seismic })), b.model)
 }
 
 export async function buildFrameModel(): Promise<void> {

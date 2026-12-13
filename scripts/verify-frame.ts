@@ -10,6 +10,7 @@ import { TUTORIAL_SPEC } from '../src/frame/tutorial'
 import { betaZ, frameCombos, gravityTotals, tgOf, windLoads } from '../src/frame/loads'
 import { cnFrameStrength, flangeRatio, muNoSway, muSway, phiBeam, webRatio } from '../src/codes/cnFrameSteel'
 import { designMembers, hSection, runFrameDesign } from '../src/frame/design'
+import { chevronBeams } from '../src/frame/chevron'
 import { storyReview } from '../src/frame/story'
 import { framePayloads } from '../src/frame/gen'
 import type { ElementForces } from '../src/frame/results'
@@ -164,14 +165,16 @@ ok(forces.size === 284, 'fixture has all 284 elements')
 const eq = fx.equilibrium
 for (const k of ['DL', 'LL', 'WX', 'WY']) near(eq[k].gen, eq[k].app, Math.abs(eq[k].app) * 1e-5, `live equilibrium ${k}`)
 const members = designMembers(spec, model, fx.colStrongAxis)
-const design = runFrameDesign(spec, members, forces, frameCombos().map((c) => ({ name: c.name, seismic: c.seismic })))
-near(design.byRole.beam!.ratio, 0.912, 0.01, 'beam max ratio vs Gen tutorial 0.912')
-ok(design.byRole.beam!.worst.governing === 'ltb', 'beam governed by LTB (6.2.3) as in tutorial')
+const design = runFrameDesign(spec, members, forces, frameCombos().map((c) => ({ name: c.name, seismic: c.seismic })), model)
+/* Gen 예제 대조는 하중조합 검토(comboWorst) — 불평형력(8.2.6-2)은 Gen 예제에 없는 앱 검토라 따로 본다 */
+const beamCombo = design.members.filter((m) => m.role === 'beam').reduce((a, b) => (b.comboWorst.ratio > a.comboWorst.ratio ? b : a))
+near(beamCombo.comboWorst.ratio, 0.912, 0.01, 'beam max combination ratio vs Gen tutorial 0.912')
+ok(beamCombo.comboWorst.governing === 'ltb', 'beam governed by LTB (6.2.3) as in tutorial')
 ok(design.byRole.column!.ratio < 1, 'columns pass')
 /* 가새: GB 50011 8.4.1 세장비 120εk = 97.6 초과 (예제 단면 HW150, λ ≈ 143) → 구조 규정 NG 로 표시되어야 함 */
 ok(design.byRole.brace!.detailRatio > 1.4, 'brace slenderness NG flagged (GB 50011 8.4.1)')
 /* Gen 예제 그림 5-12 (부재별 최대): 보 0.912 sLCB14, 기둥 0.455 sLCB20, 가새 0.689 sLCB30 — 조합 34개를 Gen 자동 생성과 같은 순서로 */
-ok(design.byRole.beam!.worst.combo === 'sLCB14' && design.byRole.brace!.worst.combo === 'sLCB30', 'governing combos match Gen (beam sLCB14, brace sLCB30)')
+ok(beamCombo.comboWorst.combo === 'sLCB14' && design.byRole.brace!.worst.combo === 'sLCB30', 'governing combos match Gen (beam sLCB14, brace sLCB30)')
 { /* 가새: Gen 은 GB 50011 8.2.6 ψ 를 적용하지 않음 → 앱 비 × ψ ≈ Gen 0.689 (ψ 독립 계산) */
   const br = design.byRole.brace!, s = hSection(br.section), lam = br.L * 1000 / Math.min(s.ix, s.iy)
   const psi = 1 / (1 + 0.35 * lam / Math.PI * Math.sqrt(355 / 206000))
@@ -186,6 +189,41 @@ near(+sx['Shear Force/X'], 515.23, 515.23 * 0.005, 'RX base shear vs tutorial')
 near(+sx['Story Shear Force Coefficient/X'], 0.06732, 0.0002, 'RX shear-weight ratio vs tutorial')
 near(+sy['Story Shear Force Coefficient/Y'], 0.03658, 0.0002, 'RY shear-weight ratio vs tutorial')
 near(fx.eigen.periods[0], 1.044, 0.005, 'T1 vs tutorial 1.044 s')
+{ /* GB/T 50011 8.2.6-2 人字 가새 보 불평형력 — 원문대로 독립 재구현 (라이브러리 식을 쓰지 않음)
+     「不平衡力应按受拉支撑的最小屈服承载力和受压支撑最大屈曲承载力的0.3倍计算」, 「按不计入支撑支点作用的梁验算」, 注: 顶层梁 제외 */
+  const cbs = chevronBeams(spec, model, members)
+  const bays = spec.braces.reduce((a, b) => a + Math.round((b.b - b.a) / (b.axis === 'X' ? 6 : 4)), 0)
+  ok(cbs.length === bays * (spec.heights.length - 1), `chevron beams: ${bays} braced bays × ${spec.heights.length - 1} floors (roof exempt) = ${cbs.length}`)
+  const c = cbs.find((x) => model.elements.find((e) => e.member === x.member)!.story === 1 && Math.abs(x.L - 6) < 1e-9)!
+  ok(!!c, 'story-1 chevron beam with a 6 m span exists')
+  /* 가새: Q355 t ≤ 16 → fy 355 (表4.4.1), λ = l/iy (μ = 1), φ 곡선 b (압연 H b/h > 0.8, Q355 약축) 附录 D */
+  const brS = hSection(spec.sections.brace), h1 = spec.heights[0], half = 3, lb = Math.hypot(h1, half) * 1000
+  const lamB = lb / Math.min(brS.ix, brS.iy), ln = lamB / Math.PI * Math.sqrt(355 / 206000)
+  const xb = 0.965 + 0.3 * ln + ln * ln, phiB = (xb - Math.sqrt(xb * xb - 4 * ln * ln)) / (2 * ln * ln)
+  const sin = h1 / Math.hypot(h1, half), cos = half / Math.hypot(h1, half)
+  const Ny = brS.A * 355 / 1e3, Ncr = phiB * brS.A * 355 / 1e3
+  near(c.force.Ny, Ny, Ny * 1e-9, 'tension brace A·fy')
+  near(c.force.Ncr, Ncr, Ncr * 1e-6, `compression brace φA·fy (φ ${phiB.toFixed(4)})`)
+  near(c.force.V, (Ny - 0.3 * Ncr) * sin, 1e-6, 'unbalanced vertical force V = (A·fy − 0.3φA·fy)·sinθ')
+  near(c.force.H, (Ny + 0.3 * Ncr) * cos, 1e-6, 'horizontal resultant H = (A·fy + 0.3φA·fy)·cosθ')
+  /* 보 중앙 휨: 단순보, 1.3(D+0.5L) 45° 분배(패널 깊이 d, c = min(d/2, L/2)) + 외곽 선하중 + 자중 + 중앙 집중력 V */
+  const e0 = model.elements.find((e) => e.member === c.member)!, bm = hSection(spec.sections.beam), L = c.L
+  /* 보 양쪽 패널 (i = 보 시작 x 칸, j = 아래·위 칸) 중 빠지지 않은 것만 (spec.removed) */
+  const xI = model.nodes.find((n) => n.id === e0.n1)!.x, xi = spec.xs.indexOf(xI), yi = spec.ys.indexOf(e0.line!)
+  const gone = (i: number, j: number) => spec.removed.some(([a, b]) => a === i && b === j) || (spec.cuts ?? []).some(([a, b]) => a === i && b === j)
+  const depths = [yi - 1, yi].filter((j) => j >= 0 && j < spec.ys.length - 1 && !gone(xi, j)).map((j) => spec.ys[j + 1] - spec.ys[j])
+  ok(xi >= 0 && yi >= 0 && depths.length === (e0.edge ? 1 : 2), `beam ${c.member}: ${depths.length} adjacent panel(s), edge ${e0.edge}`)
+  const q = spec.loads.floorDead + 0.5 * spec.loads.floorLive, u = (e0.edge ? spec.loads.edgeFloor : 0) + bm.A * 1e-6 * 78.5
+  const Mw = 1.3 * (q * depths.reduce((a, d) => { const cc = Math.min(d / 2, L / 2); return a + cc ** 3 / 3 + cc / 2 * (L * L / 4 - cc * cc) }, 0) + u * L * L / 8)
+  const M = Mw + c.force.V * L / 4
+  const sigma = (c.force.H / 2 * 1e3 / (spec.design.netAreaRatio * bm.A) + M * 1e6 / (c.st.gx * bm.Wx)) * 0.75
+  near(c.check.items.find((i) => i.key === 'strength')!.ratio, sigma / 305, sigma / 305 * 0.005, `beam strength 6.1.1 under 1.3(D+0.5L) + V at mid-span (M ${M.toFixed(1)} kN·m, f 305)`)
+  ok(c.st.lambdaY === 0 || Math.abs(c.st.lambdaY - L * 1000 / bm.iy) < 1e-6, 'no brace support: l1 = full span')
+  /* 판정 반영: 불평형력 비가 크면 부재 비·지배 검토가 그것 */
+  const dm = design.members.find((m) => m.id === c.member)!
+  ok(dm.unbalanced && dm.ratio === Math.max(dm.comboWorst.ratio, c.check.ratio) && (c.check.ratio <= dm.comboWorst.ratio || dm.worst.combo === '1.3(D+0.5L)+Pub'), 'member ratio includes the unbalanced-force check')
+  ok(design.members.filter((m) => m.role === 'beam' && m.story === spec.heights.length).every((m) => !m.unbalanced), 'roof beams are not checked (note to 8.2.6)')
+}
 const review = storyReview(spec, model, s, fx.colStrongAxis)
 const drift = review.find((i) => i.key === 'drift' && i.dir === 'X')!
 const d1 = drift.rows.find((r) => r.story === '1F')!
@@ -199,4 +237,4 @@ ok(review.find((i) => i.key === 'torsion' && i.dir === 'Y')!.status !== 'ok', 't
 ok(review.find((i) => i.key === 'drift' && i.dir === 'Y')!.status === 'ok', 'RY drift within 1/250')
 ok(review.find((i) => i.key === 'effMass')!.status === 'ok', 'effective mass ≥ 90% (12 modes)')
 
-console.log(`Frame (CN): ${checks} checks passed (tutorial geometry, GB 50017/50011/50009 originals, live fixture beam ${design.byRole.beam!.ratio.toFixed(3)} vs 0.912, T1 ${fx.eigen.periods[0]} s)`)
+console.log(`Frame (CN): ${checks} checks passed (tutorial geometry, GB 50017/50011/50009 originals, live fixture beam ${beamCombo.comboWorst.ratio.toFixed(3)} vs 0.912, T1 ${fx.eigen.periods[0]} s)`)

@@ -15,7 +15,7 @@ const f = (v: number, d = 3) => Number.isFinite(v) ? v.toFixed(d) : '—'
 
 const STORY_GRADE: Record<StoryStatus, string> = { ok: 'pass', warn: 'prelim', ng: 'fail', na: 'expert' }
 export const StoryChip = ({ s }: { s: StoryStatus }) => <span className="grade" data-g={STORY_GRADE[s]}>{t(`fr_st_${s}`)}</span>
-/** 부재 등급: 강도·구조 규정 NG → fail, 통과해도 1차 미구현 항목(가새 불평형력·강기둥약보·节点域)이 남아 expert */
+/** 부재 등급: 강도·구조 규정 NG → fail, 통과해도 1차 미구현 항목(강기둥약보·节点域·0.25V)이 남아 expert */
 export const memberGradeOf = (m: MemberDesign) => memberFails(m) ? 'fail' : 'expert'
 export const MemberChip = ({ m }: { m: MemberDesign }) => { const g = memberGradeOf(m); return <span className="grade" data-g={g}>{t(g === 'fail' ? 'gr_fail' : 'fr_gr_expert')}</span> }
 

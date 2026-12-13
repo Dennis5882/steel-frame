@@ -544,6 +544,9 @@ export const en = {
   g_help_2: 'Release notes',
   g_help_2_cmd: 'release notes',
   /* @release-notes — scripts/release.mjs 가 이 줄 아래에 새 버전 키 rn_<id>_<n> 을 넣는다 (손으로 버전·키 추가 금지) */
+  rn_v1_4_7_1: 'Chevron-brace beams are now checked for the unbalanced force after brace buckling (GB/T 50011 8.2.6-2): simply supported without the brace support, gravity 1.3(D+0.5L) plus the unbalanced point load. The result counts in the member ratio, NG status and section optimisation, and the report has a table for it.',
+  rn_v1_4_7_2: 'Section optimisation now sizes braces first, then beams, then columns, so beams are checked against the brace actually proposed.',
+  rn_v1_4_7_3: 'Detailed report: result figures (reactions, displacement, moment, axial force, stress) work again with Gen NX 2027, which needs post-processing mode first. Modelling, analysis and checks were re-run on Gen NX 2027 with identical results.',
   rn_v1_4_6_1: 'Updated the Gen NX connection library (midas-nx 2.10.4); checked live against Gen NX with no change to how the app works.',
   rn_v1_4_5_1: 'Analysis settings changed in Gen (mass, eigenvalue, response spectrum, story data) now stop the analysis with the change listed, instead of being overwritten silently.',
   rn_v1_4_5_2: 'Cancel messages are exact: cancelling the first build before anything reached Gen no longer says the model was partly sent, and a failed save after a complete send no longer reports a Gen change.',

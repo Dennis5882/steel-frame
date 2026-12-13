@@ -269,6 +269,21 @@ export function buildFrameReport(input: FrameReportInput): string {
       parts.push(memberDetail(m, spec))
       if (det.id !== m.id && det.detailRatio > m.detailRatio) parts.push(`<p class="note">${L('rp_detail_worst', det.id, f(det.detailRatio, 3))}</p>`)
     }
+    /* 人字 가새 보 불평형력 (GB/T 50011 8.2.6-2) — 층별 최대 */
+    const ub = D.members.filter((m) => m.unbalanced)
+    if (ub.length) {
+      h3(L('rp_unbal'))
+      const rows: unknown[][] = []
+      for (let st = 1; st <= spec.heights.length; st++) {
+        const ms = ub.filter((m) => m.story === st)
+        if (!ms.length) continue
+        const w = ms.reduce((a, b) => (b.unbalanced!.check.ratio > a.unbalanced!.check.ratio ? b : a)), u = w.unbalanced!
+        rows.push([esc(spec.storyNames[st - 1]), `#${w.id} · ${esc(w.section)}`, f(u.force.Ny, 1), f(u.force.Ncr, 1), f(u.force.V, 1), f(u.force.H, 1), f(u.wMax, 2),
+          `${u.check.ratio > 1 ? `<b class="ng">${ratio(u.check.ratio)}</b>` : ratio(u.check.ratio)} · ${checkName(u.check.governing)}`])
+      }
+      parts.push(table([t('fr_story'), t('fr_section'), L('rp_unbal_ny'), L('rp_unbal_ncr'), L('rp_unbal_v'), L('rp_unbal_h'), L('rp_unbal_w'), t('fr_ratio')], rows, 'wide'))
+      parts.push(`<p class="note">${L('rp_unbal_note')}</p>`)
+    }
     /* 층·종류별 최대 — 한눈에 */
     h3(L('rp_by_story'))
     const groups: unknown[][] = []

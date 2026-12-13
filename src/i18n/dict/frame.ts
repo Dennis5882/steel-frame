@@ -5,7 +5,7 @@ export const frameEn = {
  fs_grid: 'Grid', fs_stories: 'Storeys', fs_sections: 'Material & sections', fs_braces: 'Bracing', fs_loads: 'Floor loads', fs_lateral: 'Wind & seismic', fs_review: 'Final check',
   fr_code_label: 'GB 50017-2017 · GB/T 50011-2010 (2024)', fr_code_note: 'Mandatory codes GB 55001-2021 (structural basis, loads and combinations), GB 55002-2021 (seismic) and GB 55006-2021 (steel) take precedence. Members follow GB 50017-2017 (2019 errata), seismic GB/T 50011-2010 (2024 edition), loads GB 50009-2012.',
   fr_start_title: 'Multi-storey steel frame', fr_start_hint: 'Start a new frame, shape the plan and place braces by clicking, set storeys, sections and loads, then create the Gen NX model.',
-  fr_scope_note: 'Not yet checked: chevron-brace unbalanced force (GB/T 50011 8.2.6-2), strong-column/weak-beam and panel zone (8.2.5), the 0.25V frame shear adjustment (8.2.3-3), connections and foundations.',
+  fr_scope_note: 'Not yet checked: strong-column/weak-beam and panel zone (8.2.5), the 0.25V frame shear adjustment (8.2.3-3), connections and foundations.',
 
 
 
@@ -83,7 +83,7 @@ export const frameKo: FrameDict = {
  fs_grid: '격자', fs_stories: '층', fs_sections: '재료·단면', fs_braces: '가새 배치', fs_loads: '바닥 하중', fs_lateral: '풍·지진', fs_review: '최종 확인',
   fr_code_label: 'GB 50017-2017 · GB/T 50011-2010 (2024年版)', fr_code_note: '강제규범 GB 55001-2021(구조 기본·하중·조합), GB 55002-2021(내진), GB 55006-2021(강구조)이 우선합니다. 부재는 GB 50017-2017(2019 감오), 내진은 GB/T 50011-2010(2024年版), 하중은 GB 50009-2012를 따릅니다.',
   fr_start_title: '다층 강골조', fr_start_hint: '새 프레임을 만들고 평면 형상과 가새를 클릭으로 정한 뒤, 층·단면·하중을 설정해 Gen NX 모델을 생성합니다.',
-  fr_scope_note: '아직 검토하지 않는 항목: 人자형 가새 불평형력(GB/T 50011 8.2.6-2), 강기둥·약보와 패널존(8.2.5), 골조 전단 0.25V 조정(8.2.3-3), 접합부·기초.',
+  fr_scope_note: '아직 검토하지 않는 항목: 강기둥·약보와 패널존(8.2.5), 골조 전단 0.25V 조정(8.2.3-3), 접합부·기초.',
 
 
 
@@ -159,7 +159,7 @@ export const frameZhCN: FrameDict = {
  fs_grid: '轴网', fs_stories: '楼层', fs_sections: '材料与截面', fs_braces: '支撑布置', fs_loads: '楼面荷载', fs_lateral: '风与地震', fs_review: '最终确认',
   fr_code_label: 'GB 50017-2017 · GB/T 50011-2010（2024年版）', fr_code_note: '强制性规范 GB 55001-2021（结构通用、荷载与组合）、GB 55002-2021（抗震）、GB 55006-2021（钢结构）优先适用。构件验算依据 GB 50017-2017（2019 局部修订），抗震依据 GB/T 50011-2010（2024 年版），荷载依据 GB 50009-2012。',
   fr_start_title: '多层钢框架', fr_start_hint: '新建框架，在平面中点击确定形状与支撑，设置楼层、截面和荷载，然后创建 Gen NX 模型。',
-  fr_scope_note: '尚未验算：人字形支撑不平衡力（GB/T 50011 8.2.6-2）、强柱弱梁与节点域（8.2.5）、框架部分 0.25V 剪力调整（8.2.3-3）、节点连接与基础。',
+  fr_scope_note: '尚未验算：强柱弱梁与节点域（8.2.5）、框架部分 0.25V 剪力调整（8.2.3-3）、节点连接与基础。',
 
 
 
@@ -235,7 +235,7 @@ export const frameZhTW: FrameDict = {
  fs_grid: '格線', fs_stories: '樓層', fs_sections: '材料與斷面', fs_braces: '斜撐配置', fs_loads: '樓板載重', fs_lateral: '風與地震', fs_review: '最終確認',
   fr_code_label: 'GB 50017-2017 · GB/T 50011-2010（2024年版）', fr_code_note: '強制性規範 GB 55001-2021（結構通用、載重與組合）、GB 55002-2021（抗震）、GB 55006-2021（鋼結構）優先適用。構件檢核依 GB 50017-2017（2019 局部修訂），抗震依 GB/T 50011-2010（2024 年版），載重依 GB 50009-2012。',
   fr_start_title: '多層鋼構架', fr_start_hint: '新建構架，在平面中點擊決定形狀與斜撐，設定樓層、斷面與載重，然後建立 Gen NX 模型。',
-  fr_scope_note: '尚未檢核：人字形斜撐不平衡力（GB/T 50011 8.2.6-2）、強柱弱梁與節點區（8.2.5）、構架剪力 0.25V 調整（8.2.3-3）、接頭與基礎。',
+  fr_scope_note: '尚未檢核：強柱弱梁與節點區（8.2.5）、構架剪力 0.25V 調整（8.2.3-3）、接頭與基礎。',
 
 
 
